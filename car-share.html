@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>社内車両管理ダッシュボード</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            padding: 20px;
+        }
+        h2 {
+            font-size: 1.2rem;
+            margin-top: 0;
+            color: #2980b9;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: 600;
+        }
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        .available {
+            background-color: #e8f8f5;
+            color: #27ae60;
+        }
+        .in-use {
+            background-color: #f5b7b1;
+            color: #c0392b;
+        }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        .form-group select, .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .btn-action {
+            padding: 5px 10px;
+            font-size: 0.85rem;
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .btn-action.return {
+            background-color: #2ecc71;
+        }
+        .global-memo-box {
+            width: 100%;
+            height: 80px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            resize: vertical;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🚗 社内車両管理ダッシュボード</h1>
+
+    <!-- 全体メモ・伝言板 -->
+    <div class="card">
+        <h2>📢 全体メモ・連絡事項</h2>
+        <textarea class="global-memo-box" id="globalMemo" placeholder="例: 明日は全社清掃のため、全車午前中の利用不可。キーは事務所受付へ。"></textarea>
+    </div>
+
+    <!-- ダッシュボード（一覧） -->
+    <div class="card">
+        <h2>現在の車両状況</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>所属</th>
+                    <th>車両名</th>
+                    <th>ステータス</th>
+                    <th>使用者</th>
+                    <th>メモ（行き先等）</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="carTableBody">
+                <!-- Firestoreから自動描画されます -->
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 利用・返却フォーム -->
+    <div class="card">
+        <h2>車両 利用登録</h2>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>車両選択</label>
+                <select id="selectCar">
+                    <option value="1">衣川工場：アルファード</option>
+                    <option value="2">衣川工場：サクシード1848</option>
+                    <option value="3">生産本部：サクシード2477</option>
+                    <option value="4">生産本部：ライトエース</option>
+                    <option value="5">生産本部：軽トラック</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>使用者</label>
+                <select id="selectUser">
+                    <option value="佐々木(忠)">佐々木(忠)</option>
+                    <option value="熊居">熊居</option>
+                    <option value="佐々木(俊)">佐々木(俊)</option>
+                    <option value="阿部(剛)">阿部(剛)</option>
+                    <option value="那須川">那須川</option>
+                    <option value="菅原(次)">菅原(次)</option>
+                    <option value="菅原(清)">菅原(清)</option>
+                    <option value="鈴木(寿)">鈴木(寿)</option>
+                    <option value="その他">その他</option>
+                </select>
+            </div>
+            <!-- 「その他」を選んだときだけ現れる入力欄 -->
+            <div class="form-group" id="otherUserGroup" style="display: none;">
+                <label>使用者名（自由入力）</label>
+                <input type="text" id="inputOtherUser" placeholder="名前を入力">
+            </div>
+            <div class="form-group">
+                <label>メモ（行き先・予約等）</label>
+                <input type="text" id="inputMemo" placeholder="例: 〇〇へ外出 〜15:00">
+            </div>
+        </div>
+        <button class="btn" id="btnUseCar">利用開始する</button>
+    </div>
+</div>
+
+<!-- Firebase SDK の読み込み (v10+ モジュール方式) -->
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { 
+        getFirestore, 
+        doc, 
+        setDoc, 
+        updateDoc, 
+        onSnapshot, 
+        collection 
+    } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+    // プロジェクト「car-share-f78c8」の設定情報を反映済み
+    // ※ apiKey, messagingSenderId, appId は画面に表示されている実際の値に書き換えてください
+    const firebaseConfig = {
+        apiKey: "YOUR_ACTUAL_API_KEY", // 画面の apiKey の値をここに貼る
+        authDomain: "car-share-f78c8.firebaseapp.com",
+        projectId: "car-share-f78c8",
+        storageBucket: "car-share-f78c8.appspot.com",
+        messagingSenderId: "YOUR_ACTUAL_SENDER_ID", // 画面の messagingSenderId の値をここに貼る
+        appId: "YOUR_ACTUAL_APP_ID" // 画面の appId の値をここに貼る
+    };
+
+    // Firebase 初期化
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // 初期車両データのマスター
+    const defaultCars = [
+        { id: "1", dept: "衣川工場", name: "アルファード", status: "空車", user: "-", memo: "-" },
+        { id: "2", dept: "衣川工場", name: "サクシード1848", status: "空車", user: "-", memo: "-" },
+        { id: "3", dept: "生産本部", name: "サクシード2477", status: "空車", user: "-", memo: "-" },
+        { id: "4", dept: "生産本部", name: "ライトエース", status: "空車", user: "-", memo: "-" },
+        { id: "5", dept: "生産本部", name: "軽トラック", status: "空車", user: "-", memo: "-" }
+    ];
+
+    let carsData = [];
+
+    // --- Firestoreのリアルタイム同期設定 ---
+
+    // A. 車両リストのリアルタイム受信
+    onSnapshot(collection(db, "cars"), async (snapshot) => {
+        if (snapshot.empty) {
+            for (const car of defaultCars) {
+                await setDoc(doc(db, "cars", car.id), car);
+            }
+            return;
+        }
+
+        carsData = [];
+        snapshot.forEach((doc) => {
+            carsData.push(doc.data());
+        });
+
+        carsData.sort((a, b) => Number(a.id) - Number(b.id));
+        renderTable(carsData);
+    });
+
+    // B. 全体メモのリアルタイム受信
+    const memoRef = doc(db, "settings", "globalMemo");
+    const globalMemoEl = document.getElementById("globalMemo");
+
+    onSnapshot(memoRef, (docSnap) => {
+        if (docSnap.exists()) {
+            if (document.activeElement !== globalMemoEl) {
+                globalMemoEl.value = docSnap.data().text || "";
+            }
+        }
+    });
+
+    // 全体メモが変更されたらFirestoreに自動保存
+    globalMemoEl.addEventListener("input", (e) => {
+        setDoc(memoRef, { text: e.target.value }, { merge: true });
+    });
+
+    // --- 画面描画ロジック ---
+    function renderTable(cars) {
+        const tbody = document.getElementById("carTableBody");
+        tbody.innerHTML = "";
+
+        cars.forEach(car => {
+            let tr = document.createElement("tr");
+            
+            let statusBadge = car.status === "空車" 
+                ? `<span class="status-badge available">空車</span>` 
+                : `<span class="status-badge in-use">利用中</span>`;
+            
+            let actionBtn = car.status === "空車"
+                ? `-`
+                : `<button class="btn-action return" data-id="${car.id}">返却する</button>`;
+
+            tr.innerHTML = `
+                <td>${car.dept}</td>
+                <td><strong>${car.name}</strong></td>
+                <td>${statusBadge}</td>
+                <td>${car.user}</td>
+                <td>${car.memo}</td>
+                <td>${actionBtn}</td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        document.querySelectorAll(".btn-action.return").forEach(btn => {
+            btn.addEventListener("click", (e) => {
+                const id = e.target.getAttribute("data-id");
+                returnCar(id);
+            });
+        });
+    }
+
+    // --- 操作ロジック（Firestore更新） ---
+
+    async function useCar() {
+        const carId = document.getElementById("selectCar").value;
+        const targetCar = carsData.find(c => c.id === carId);
+
+        if (!targetCar) return;
+
+        if (targetCar.status === "利用中") {
+            alert("この車両は現在すでに利用中です。");
+            return;
+        }
+
+        let user = document.getElementById("selectUser").value;
+        if (user === "その他") {
+            const otherInput = document.getElementById("inputOtherUser").value.trim();
+            if (!otherInput) {
+                alert("「その他」を選んだ場合は、使用者名を入力してください。");
+                return;
+            }
+            user = otherInput;
+        }
+
+        const memo = document.getElementById("inputMemo").value || "-";
+
+        await updateDoc(doc(db, "cars", carId), {
+            status: "利用中",
+            user: user,
+            memo: memo
+        });
+
+        document.getElementById("inputMemo").value = "";
+        document.getElementById("inputOtherUser").value = "";
+        document.getElementById("selectUser").value = "佐々木(忠)";
+        checkOtherUser();
+    }
+
+    async function returnCar(id) {
+        await updateDoc(doc(db, "cars", id), {
+            status: "空車",
+            user: "-",
+            memo: "-"
+        });
+    }
+
+    function checkOtherUser() {
+        const selectUser = document.getElementById("selectUser").value;
+        const otherGroup = document.getElementById("otherUserGroup");
+        otherGroup.style.display = (selectUser === "その他") ? "block" : "none";
+    }
+
+    document.getElementById("selectUser").addEventListener("change", checkOtherUser);
+    document.getElementById("btnUseCar").addEventListener("click", useCar);
+</script>
+
+</body>
+</html>
