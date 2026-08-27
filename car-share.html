@@ -69,12 +69,8 @@
         .in-use { background-color: #f5b7b1; color: #c0392b; }
 
         /* 在席用ステータス */
-        .st-present { background-color: #e8f8f5; color: #27ae60; } /* 在席 */
-        .st-out { background-color: #fef9e7; color: #d35400; }     /* 外出 */
-        .st-leave { background-color: #fadbd8; color: #78281f; }   /* 休暇 */
-        .st-hq { background-color: #ebf5fb; color: #2980b9; }      /* 本社 */
-        .st-guest { background-color: #f4ecf7; color: #8e44ad; }   /* 来客中 (新規) */
-        .st-work { background-color: #e8f8f5; color: #16a085; }    /* 現場作業 (新規) */
+        .st-present { background-color: #e8f8f5; color: #27ae60; } /* 在席（緑系） */
+        .st-away { background-color: #fef9e7; color: #d35400; }    /* 在席以外すべて（赤・オレンジ系） */
 
         .form-grid {
             display: grid;
@@ -396,12 +392,8 @@
 
             let tr = document.createElement("tr");
             
-            let badgeClass = "st-present";
-            if (m.status === "外出") badgeClass = "st-out";
-            else if (m.status === "来客中") badgeClass = "st-guest";
-            else if (m.status === "現場作業") badgeClass = "st-work";
-            else if (m.status === "本社") badgeClass = "st-hq";
-            else if (m.status === "休暇") badgeClass = "st-leave";
+            // 「在席」以外はすべて赤（外出と同じ色）に統一
+            let badgeClass = (m.status === "在席") ? "st-present" : "st-away";
 
             tr.innerHTML = `
                 <td style="padding-left: 20px;"><strong>${m.name}</strong></td>
