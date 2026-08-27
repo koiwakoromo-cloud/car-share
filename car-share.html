@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>社内車両・在籍管理ダッシュボード</title>
+    <title>社内車両・在席管理ダッシュボード</title>
     <style>
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -68,8 +68,8 @@
         .available { background-color: #e8f8f5; color: #27ae60; }
         .in-use { background-color: #f5b7b1; color: #c0392b; }
 
-        /* 在籍用ステータス */
-        .st-present { background-color: #e8f8f5; color: #27ae60; } /* 在籍 */
+        /* 在席用ステータス */
+        .st-present { background-color: #e8f8f5; color: #27ae60; } /* 在席 */
         .st-out { background-color: #fef9e7; color: #d35400; }     /* 外出 */
         .st-leave { background-color: #fadbd8; color: #78281f; }   /* 休暇 */
         .st-hq { background-color: #ebf5fb; color: #2980b9; }      /* 本社 */
@@ -135,9 +135,9 @@
         <textarea class="global-memo-box" id="globalMemo" placeholder="例: 明日は全社清掃のため、全車午前中の利用不可。キーは事務所受付へ。"></textarea>
     </div>
 
-    <!-- 1. 在籍管理ダッシュボード -->
+    <!-- 1. 在席管理ダッシュボード -->
     <div class="card">
-        <h2>👥 在籍状況</h2>
+        <h2>👥 在席状況</h2>
         <table>
             <thead>
                 <tr>
@@ -153,9 +153,9 @@
         </table>
     </div>
 
-    <!-- 在籍ステータス更新フォーム -->
+    <!-- 在席ステータス更新フォーム -->
     <div class="card">
-        <h2>👥 在籍ステータス変更</h2>
+        <h2>👥 在席ステータス変更</h2>
         <div class="form-grid">
             <div class="form-group">
                 <label>対象者</label>
@@ -183,7 +183,7 @@
             <div class="form-group">
                 <label>状態</label>
                 <select id="selectMemberStatus">
-                    <option value="在籍">在籍</option>
+                    <option value="在席">在席</option>
                     <option value="外出">外出</option>
                     <option value="休暇">休暇</option>
                     <option value="本社">本社</option>
@@ -286,7 +286,7 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // IDに応じた部署判定関数（古いデータへの自動補完用）
+    // IDに応じた部署判定関数
     function getDeptById(id) {
         const numId = Number(id);
         if (numId >= 1 && numId <= 4) return "生産本部・事務";
@@ -295,20 +295,20 @@
         return "その他";
     }
 
-    // --- 在籍マスターデータ ---
+    // --- 在席マスターデータ ---
     const defaultMembers = [
-        { id: "1", dept: "生産本部・事務", name: "鈴木本部長", status: "在籍", memo: "-", returnTime: "-" },
-        { id: "2", dept: "生産本部・事務", name: "新居田相談役", status: "在籍", memo: "-", returnTime: "-" },
-        { id: "3", dept: "生産本部・事務", name: "佐々木工場長", status: "在籍", memo: "-", returnTime: "-" },
-        { id: "4", dept: "生産本部・事務", name: "熊居課長", status: "在籍", memo: "-", returnTime: "-" },
-        { id: "5", dept: "2F生産管理部", name: "阿部部長", status: "在籍", memo: "-", returnTime: "-" },
-        { id: "6", dept: "2F生産管理部", name: "那須川課長", status: "在籍", memo: "-", returnTime: "-" },
-        { id: "7", dept: "2F生産管理部", name: "菅原(次)次長", status: "在籍", memo: "-", returnTime: "-" },
-        { id: "8", dept: "2F生産管理部", name: "菅原(清)課長", status: "在籍", memo: "-", returnTime: "-" },
-        { id: "9", dept: "現場", name: "菅原(啓)課長", status: "在籍", memo: "-", returnTime: "-" },
-        { id: "10", dept: "現場", name: "佐々木(俊)課長", status: "在籍", memo: "-", returnTime: "-" },
-        { id: "11", dept: "現場", name: "千田(政)課長", status: "在籍", memo: "-", returnTime: "-" },
-        { id: "12", dept: "現場", name: "三浦(巧)係長", status: "在籍", memo: "-", returnTime: "-" }
+        { id: "1", dept: "生産本部・事務", name: "鈴木本部長", status: "在席", memo: "-", returnTime: "-" },
+        { id: "2", dept: "生産本部・事務", name: "新居田相談役", status: "在席", memo: "-", returnTime: "-" },
+        { id: "3", dept: "生産本部・事務", name: "佐々木工場長", status: "在席", memo: "-", returnTime: "-" },
+        { id: "4", dept: "生産本部・事務", name: "熊居課長", status: "在席", memo: "-", returnTime: "-" },
+        { id: "5", dept: "2F生産管理部", name: "阿部部長", status: "在席", memo: "-", returnTime: "-" },
+        { id: "6", dept: "2F生産管理部", name: "那須川課長", status: "在席", memo: "-", returnTime: "-" },
+        { id: "7", dept: "2F生産管理部", name: "菅原(次)次長", status: "在席", memo: "-", returnTime: "-" },
+        { id: "8", dept: "2F生産管理部", name: "菅原(清)課長", status: "在席", memo: "-", returnTime: "-" },
+        { id: "9", dept: "現場", name: "菅原(啓)課長", status: "在席", memo: "-", returnTime: "-" },
+        { id: "10", dept: "現場", name: "佐々木(俊)課長", status: "在席", memo: "-", returnTime: "-" },
+        { id: "11", dept: "現場", name: "千田(政)課長", status: "在席", memo: "-", returnTime: "-" },
+        { id: "12", dept: "現場", name: "三浦(巧)係長", status: "在席", memo: "-", returnTime: "-" }
     ];
 
     // --- 車両マスターデータ ---
@@ -323,7 +323,7 @@
     let membersData = [];
     let carsData = [];
 
-    // --- 1. 在籍データのリアルタイム同期 ---
+    // --- 1. 在席データのリアルタイム同期 ---
     onSnapshot(collection(db, "members"), async (snapshot) => {
         if (snapshot.empty) {
             for (const m of defaultMembers) {
@@ -334,12 +334,14 @@
         membersData = [];
         snapshot.forEach((docSnap) => {
             let data = docSnap.data();
-            // 部署(dept)情報がない旧データの場合、自動的に補完する
+            // 古いデータで「在籍」のまま残っている場合は「在席」に補正
+            if (data.status === "在籍") {
+                data.status = "在席";
+            }
             if (!data.dept) {
                 data.dept = getDeptById(data.id);
-                // データベース自体も更新しておく
-                setDoc(doc(db, "members", data.id), { dept: data.dept }, { merge: true });
             }
+            setDoc(doc(db, "members", data.id), { status: data.status, dept: data.dept }, { merge: true });
             membersData.push(data);
         });
         membersData.sort((a, b) => Number(a.id) - Number(b.id));
@@ -374,7 +376,7 @@
         setDoc(memoRef, { text: e.target.value }, { merge: true });
     });
 
-    // --- 描画処理：在籍テーブル（部署区切り付き） ---
+    // --- 描画処理：在席テーブル ---
     function renderMemberTable(members) {
         const tbody = document.getElementById("memberTableBody");
         tbody.innerHTML = "";
@@ -382,7 +384,6 @@
         let currentDept = "";
 
         members.forEach(m => {
-            // 部署が変わったら区切り行を挿入
             const deptName = m.dept || getDeptById(m.id);
 
             if (deptName !== currentDept) {
@@ -441,7 +442,7 @@
         });
     }
 
-    // --- 操作：在籍更新 ---
+    // --- 操作：在席更新 ---
     async function updateMemberStatus() {
         const memberId = document.getElementById("selectMember").value;
         const status = document.getElementById("selectMemberStatus").value;
@@ -449,7 +450,7 @@
         const returnTime = document.getElementById("inputReturnTime").value.trim() || "-";
 
         await updateDoc(doc(db, "members", memberId), {
-            dept: getDeptById(memberId), // 部署データも確実に送信
+            dept: getDeptById(memberId),
             status: status,
             memo: memo,
             returnTime: returnTime
