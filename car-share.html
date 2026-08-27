@@ -73,6 +73,8 @@
         .st-out { background-color: #fef9e7; color: #d35400; }     /* 外出 */
         .st-leave { background-color: #fadbd8; color: #78281f; }   /* 休暇 */
         .st-hq { background-color: #ebf5fb; color: #2980b9; }      /* 本社 */
+        .st-guest { background-color: #f4ecf7; color: #8e44ad; }   /* 来客中 (新規) */
+        .st-work { background-color: #e8f8f5; color: #16a085; }    /* 現場作業 (新規) */
 
         .form-grid {
             display: grid;
@@ -185,8 +187,10 @@
                 <select id="selectMemberStatus">
                     <option value="在席">在席</option>
                     <option value="外出">外出</option>
-                    <option value="休暇">休暇</option>
+                    <option value="来客中">来客中</option>
+                    <option value="現場作業">現場作業</option>
                     <option value="本社">本社</option>
+                    <option value="休暇">休暇</option>
                 </select>
             </div>
             <div class="form-group">
@@ -286,7 +290,6 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
-    // IDに応じた部署判定関数
     function getDeptById(id) {
         const numId = Number(id);
         if (numId >= 1 && numId <= 4) return "生産本部・事務";
@@ -295,7 +298,6 @@
         return "その他";
     }
 
-    // --- 在席マスターデータ ---
     const defaultMembers = [
         { id: "1", dept: "生産本部・事務", name: "鈴木本部長", status: "在席", memo: "-", returnTime: "-" },
         { id: "2", dept: "生産本部・事務", name: "新居田相談役", status: "在席", memo: "-", returnTime: "-" },
@@ -311,7 +313,6 @@
         { id: "12", dept: "現場", name: "三浦(巧)係長", status: "在席", memo: "-", returnTime: "-" }
     ];
 
-    // --- 車両マスターデータ ---
     const defaultCars = [
         { id: "1", dept: "衣川工場", name: "アルファード", status: "空車", user: "-", memo: "-" },
         { id: "2", dept: "衣川工場", name: "サクシード1848", status: "空車", user: "-", memo: "-" },
@@ -334,7 +335,6 @@
         membersData = [];
         snapshot.forEach((docSnap) => {
             let data = docSnap.data();
-            // 古いデータで「在籍」のまま残っている場合は「在席」に補正
             if (data.status === "在籍") {
                 data.status = "在席";
             }
@@ -398,8 +398,10 @@
             
             let badgeClass = "st-present";
             if (m.status === "外出") badgeClass = "st-out";
-            else if (m.status === "休暇") badgeClass = "st-leave";
+            else if (m.status === "来客中") badgeClass = "st-guest";
+            else if (m.status === "現場作業") badgeClass = "st-work";
             else if (m.status === "本社") badgeClass = "st-hq";
+            else if (m.status === "休暇") badgeClass = "st-leave";
 
             tr.innerHTML = `
                 <td style="padding-left: 20px;"><strong>${m.name}</strong></td>
