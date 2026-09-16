@@ -49,6 +49,7 @@
             background-color: #f8f9fa;
             font-weight: 600;
         }
+        /* 部署区切り行のスタイル */
         .dept-header {
             background-color: #ebf5fb;
             color: #1a5276;
@@ -63,13 +64,17 @@
             font-weight: bold;
             display: inline-block;
         }
+        /* 車両用ステータス */
         .available { background-color: #e8f8f5; color: #27ae60; }
         .in-use { background-color: #f5b7b1; color: #c0392b; }
 
-        .st-present { background-color: #e8f8f5; color: #27ae60; }
-        .st-out { background-color: #fef9e7; color: #d35400; }
-        .st-leave { background-color: #fadbd8; color: #78281f; }
-        .st-hq { background-color: #ebf5fb; color: #2980b9; }
+        /* 在籍用ステータス */
+        .st-present { background-color: #e8f8f5; color: #27ae60; } /* 在籍 */
+        .st-out { background-color: #fef9e7; color: #d35400; }     /* 外出 */
+        .st-leave { background-color: #fadbd8; color: #78281f; }   /* 休暇 */
+        .st-hq { background-color: #ebf5fb; color: #2980b9; }      /* 本社 */
+        .st-site { background-color: #eaf2f8; color: #2471a3; }    /* 現場作業 */
+        .st-meeting { background-color: #f4ecf7; color: #8e44ad; } /* 会議中 */
 
         .form-grid {
             display: grid;
@@ -126,11 +131,13 @@
 <div class="container">
     <h1>📌 社内管理ダッシュボード</h1>
 
+    <!-- 全体メモ・伝言板 -->
     <div class="card">
         <h2>📢 全体メモ・連絡事項</h2>
         <textarea class="global-memo-box" id="globalMemo" placeholder="例: 明日は全社清掃のため、全車午前中の利用不可。キーは事務所受付へ。"></textarea>
     </div>
 
+    <!-- 1. 在籍管理ダッシュボード -->
     <div class="card">
         <h2>👥 在籍状況</h2>
         <table>
@@ -143,10 +150,12 @@
                 </tr>
             </thead>
             <tbody id="memberTableBody">
+                <!-- Firestoreから自動描画されます -->
             </tbody>
         </table>
     </div>
 
+    <!-- 在籍ステータス更新フォーム -->
     <div class="card">
         <h2>👥 在籍ステータス変更</h2>
         <div class="form-grid">
@@ -177,6 +186,8 @@
                 <label>状態</label>
                 <select id="selectMemberStatus">
                     <option value="在籍">在籍</option>
+                    <option value="現場作業">現場作業</option>
+                    <option value="会議中">会議中</option>
                     <option value="外出">外出</option>
                     <option value="休暇">休暇</option>
                     <option value="本社">本社</option>
@@ -194,6 +205,7 @@
         <button class="btn" id="btnUpdateMember">状態を更新する</button>
     </div>
 
+    <!-- 2. 車両管理ダッシュボード -->
     <div class="card">
         <h2>🚗 現在の車両状況</h2>
         <table>
@@ -208,10 +220,12 @@
                 </tr>
             </thead>
             <tbody id="carTableBody">
+                <!-- Firestoreから自動描画されます -->
             </tbody>
         </table>
     </div>
 
+    <!-- 車両 利用・返却フォーム -->
     <div class="card">
         <h2>🚗 車両 利用登録</h2>
         <div class="form-grid">
@@ -252,6 +266,7 @@
     </div>
 </div>
 
+<!-- Firebase SDK の読み込み -->
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { 
@@ -263,7 +278,6 @@
         collection 
     } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-    // ⚠️ Firebase Console (プロジェクト設定) から取得した正確な値に置き換えてください
     const firebaseConfig = {
         apiKey: "YOUR_ACTUAL_API_KEY",
         authDomain: "car-share-f78c8.firebaseapp.com",
@@ -276,6 +290,7 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    // IDに応じた部署判定関数（古いデータへの自動補完用）
     function getDeptById(id) {
         const numId = Number(id);
         if (numId >= 1 && numId <= 4) return "生産本部・事務";
@@ -284,6 +299,7 @@
         return "その他";
     }
 
+    // --- 在籍マスターデータ ---
     const defaultMembers = [
         { id: "1", dept: "生産本部・事務", name: "鈴木本部長", status: "在籍", memo: "-", returnTime: "-" },
         { id: "2", dept: "生産本部・事務", name: "新居田相談役", status: "在籍", memo: "-", returnTime: "-" },
@@ -299,6 +315,7 @@
         { id: "12", dept: "現場", name: "三浦(巧)係長", status: "在籍", memo: "-", returnTime: "-" }
     ];
 
+    // --- 車両マスターデータ ---
     const defaultCars = [
         { id: "1", dept: "衣川工場", name: "アルファード", status: "空車", user: "-", memo: "-" },
         { id: "2", dept: "衣川工場", name: "サクシード1848", status: "空車", user: "-", memo: "-" },
@@ -310,7 +327,7 @@
     let membersData = [];
     let carsData = [];
 
-    // 在籍データのリアルタイム同期
+    // --- 1. 在籍データのリアルタイム同期 ---
     onSnapshot(collection(db, "members"), async (snapshot) => {
         if (snapshot.empty) {
             for (const m of defaultMembers) {
@@ -321,19 +338,19 @@
         membersData = [];
         snapshot.forEach((docSnap) => {
             let data = docSnap.data();
+            // 部署(dept)情報がない旧データの場合、自動的に補完する
             if (!data.dept) {
                 data.dept = getDeptById(data.id);
+                // データベース自体も更新しておく
                 setDoc(doc(db, "members", data.id), { dept: data.dept }, { merge: true });
             }
             membersData.push(data);
         });
         membersData.sort((a, b) => Number(a.id) - Number(b.id));
         renderMemberTable(membersData);
-    }, (error) => {
-        console.error("Members snapshot error:", error);
     });
 
-    // 車両データのリアルタイム同期
+    // --- 2. 車両データのリアルタイム同期 ---
     onSnapshot(collection(db, "cars"), async (snapshot) => {
         if (snapshot.empty) {
             for (const car of defaultCars) {
@@ -345,11 +362,9 @@
         snapshot.forEach((doc) => carsData.push(doc.data()));
         carsData.sort((a, b) => Number(a.id) - Number(b.id));
         renderCarTable(carsData);
-    }, (error) => {
-        console.error("Cars snapshot error:", error);
     });
 
-    // 全体メモ同期
+    // --- 3. 全体メモ同期 ---
     const memoRef = doc(db, "settings", "globalMemo");
     const globalMemoEl = document.getElementById("globalMemo");
 
@@ -363,7 +378,7 @@
         setDoc(memoRef, { text: e.target.value }, { merge: true });
     });
 
-    // 描画処理：在籍テーブル
+    // --- 描画処理：在籍テーブル（部署区切り付き） ---
     function renderMemberTable(members) {
         const tbody = document.getElementById("memberTableBody");
         tbody.innerHTML = "";
@@ -371,6 +386,7 @@
         let currentDept = "";
 
         members.forEach(m => {
+            // 部署が変わったら区切り行を挿入
             const deptName = m.dept || getDeptById(m.id);
 
             if (deptName !== currentDept) {
@@ -382,10 +398,13 @@
             }
 
             let tr = document.createElement("tr");
+            
             let badgeClass = "st-present";
             if (m.status === "外出") badgeClass = "st-out";
             else if (m.status === "休暇") badgeClass = "st-leave";
             else if (m.status === "本社") badgeClass = "st-hq";
+            else if (m.status === "現場作業") badgeClass = "st-site";
+            else if (m.status === "会議中") badgeClass = "st-meeting";
 
             tr.innerHTML = `
                 <td style="padding-left: 20px;"><strong>${m.name}</strong></td>
@@ -397,7 +416,7 @@
         });
     }
 
-    // 描画処理：車両テーブル
+    // --- 描画処理：車両テーブル ---
     function renderCarTable(cars) {
         const tbody = document.getElementById("carTableBody");
         tbody.innerHTML = "";
@@ -428,28 +447,25 @@
         });
     }
 
-    // 操作：在籍更新
+    // --- 操作：在籍更新 ---
     async function updateMemberStatus() {
         const memberId = document.getElementById("selectMember").value;
         const status = document.getElementById("selectMemberStatus").value;
         const memo = document.getElementById("inputMemberMemo").value.trim() || "-";
         const returnTime = document.getElementById("inputReturnTime").value.trim() || "-";
 
-        try {
-            await updateDoc(doc(db, "members", memberId), {
-                dept: getDeptById(memberId),
-                status: status,
-                memo: memo,
-                returnTime: returnTime
-            });
-            document.getElementById("inputMemberMemo").value = "";
-            document.getElementById("inputReturnTime").value = "";
-        } catch (e) {
-            alert("更新に失敗しました: " + e.message);
-        }
+        await updateDoc(doc(db, "members", memberId), {
+            dept: getDeptById(memberId), // 部署データも確実に送信
+            status: status,
+            memo: memo,
+            returnTime: returnTime
+        });
+
+        document.getElementById("inputMemberMemo").value = "";
+        document.getElementById("inputReturnTime").value = "";
     }
 
-    // 操作：車両利用・返却
+    // --- 操作：車両利用・返却 ---
     async function useCar() {
         const carId = document.getElementById("selectCar").value;
         const targetCar = carsData.find(c => c.id === carId);
@@ -472,32 +488,24 @@
 
         const memo = document.getElementById("inputMemo").value || "-";
 
-        try {
-            await updateDoc(doc(db, "cars", carId), {
-                status: "利用中",
-                user: user,
-                memo: memo
-            });
+        await updateDoc(doc(db, "cars", carId), {
+            status: "利用中",
+            user: user,
+            memo: memo
+        });
 
-            document.getElementById("inputMemo").value = "";
-            document.getElementById("inputOtherUser").value = "";
-            document.getElementById("selectUser").value = "佐々木(忠)";
-            checkOtherUser();
-        } catch (e) {
-            alert("更新に失敗しました: " + e.message);
-        }
+        document.getElementById("inputMemo").value = "";
+        document.getElementById("inputOtherUser").value = "";
+        document.getElementById("selectUser").value = "佐々木(忠)";
+        checkOtherUser();
     }
 
     async function returnCar(id) {
-        try {
-            await updateDoc(doc(db, "cars", id), {
-                status: "空車",
-                user: "-",
-                memo: "-"
-            });
-        } catch (e) {
-            alert("返却に失敗しました: " + e.message);
-        }
+        await updateDoc(doc(db, "cars", id), {
+            status: "空車",
+            user: "-",
+            memo: "-"
+        });
     }
 
     function checkOtherUser() {
@@ -505,6 +513,7 @@
         document.getElementById("otherUserGroup").style.display = (selectUser === "その他") ? "block" : "none";
     }
 
+    // イベントリスナー設定
     document.getElementById("btnUpdateMember").addEventListener("click", updateMemberStatus);
     document.getElementById("selectUser").addEventListener("change", checkOtherUser);
     document.getElementById("btnUseCar").addEventListener("click", useCar);
